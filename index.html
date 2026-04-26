@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CRUD App</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f4f4;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        .form {
+            margin-bottom: 20px;
+        }
+
+        input {
+            padding: 10px;
+            margin: 5px;
+        }
+
+        button {
+            padding: 10px;
+            background: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        table {
+            width: 100%;
+            background: white;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 10px;
+            border: 1px solid #ddd;
+        }
+
+        .delete {
+            background: red;
+        }
+
+        .edit {
+            background: orange;
+        }
+    </style>
+</head>
+<body>
+
+<h1>User Management</h1>
+
+<div class="form">
+    <input type="text" id="id" placeholder="ID">
+    <input type="text" id="name" placeholder="Name">
+    <input type="text" id="email" placeholder="Email">
+    <button onclick="saveUser()">Save</button>
+</div>
+
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody id="userTable"></tbody>
+</table>
+
+<script>
+const API = "http://localhost:3000/users";
+
+ async function loadUsers() { //การดึงข้อมูลจาก table มาแสดงในตาราง html
+    const res = await fetch(API); //API คือตัวแปรที่ถูกกำหนดไว้ด้านบน
+    const data = await res.json();
+
+    let html = "";
+    data.forEach(user => {
+        html += `
+        <tr>
+            <td>${user.id}</td>
+            <td>${user.name}</td>
+            <td>${user.email}</td>
+            <td>
+                <button class="edit" onclick="editUser(${user.id}, '${user.name}', '${user.email}')">Edit</button>
+                <button class="delete" onclick="deleteUser(${user.id})">Delete</button>
+            </td>
+        </tr>`;
+    });
+
+    document.getElementById("userTable").innerHTML = html;
+}
+
+async function saveUser() {
+    const id = document.getElementById("id").value;
+    const name = document.getElementById("name").value;
+    const email = document.getElementById("email").value;
+
+    if (id) {
+        await fetch(`${API}/${id}`, { //การใช้ API โยนข้อมูลให้ method PUT ซึ่งอยู่ใน server.js 
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },  //คือข้อมูล header ซึ่งส่งข้อมูลให้กับ method PUT ซึ่งอยู่ใน server.js 
+            body: JSON.stringify({ name, email }) //คือข้อมูล body ถูกส่งไปให้ method PUT ซึ่งอยู่ใน server.js โดยข้อมูลจะอยู่ในรูปแบบ server JSON 
+        });
+    } else {
+        await fetch(API, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, email })
+        });
+    }
+
+    document.getElementById("id").value = "";
+    document.getElementById("name").value = "";
+    document.getElementById("email").value = "";
+
+    loadUsers();
+}
+
+function editUser(id, name, email) {
+    document.getElementById("id").value = id;
+    document.getElementById("name").value = name;
+    document.getElementById("email").value = email;
+}
+
+async function deleteUser(id) {
+    await fetch(`${API}/${id}`, {
+        method: "DELETE"
+    });
+    loadUsers();
+}
+
+loadUsers();
+</script>
+
+</body>
+</html>
